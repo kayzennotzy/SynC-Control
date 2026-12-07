@@ -14,17 +14,9 @@
     <!-- ═══ IZIN NOTIFIKASI ═══ -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- ═══ IZIN KAMERA, AUDIO ═══ -->
-    <uses-permission android:name="android.permission.CAMERA" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-feature android:name="android.hardware.camera" android:required="false" />
-
     <!-- ═══ FOREGROUND SERVICE ═══ -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
     <!-- ═══ BATTERY OPT ═══ -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -44,10 +36,6 @@
 
     <!-- ═══ DISABLE KEYGUARD ═══ -->
     <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
-
-    <!-- ═══ STORAGE ═══ -->
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
     <application
         android:allowBackup="true"
@@ -85,7 +73,7 @@
         <service
             android:name=".DeviceService"
             android:exported="false"
-            android:foregroundServiceType="specialUse|camera|microphone|dataSync">
+            android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="sync_remote_service" />
