@@ -22,7 +22,6 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val REQ_NOTIF_PERMISSION = 1001
-        private const val REQ_CAMERA_AUDIO     = 1002
     }
 
     private val commandReceiver = object : BroadcastReceiver() {
@@ -61,28 +60,7 @@ class MainActivity : AppCompatActivity() {
                 return
             }
         }
-        requestCameraAudioPermission()
-    }
-
-    // ─── STEP 2: Kamera & Mikrofon ──────────────────────────────────────────
-    private fun requestCameraAudioPermission() {
-        val need = mutableListOf<String>()
-
-        if (ContextCompat.checkSelfPermission(
-                this, android.Manifest.permission.CAMERA
-            ) != PackageManager.PERMISSION_GRANTED
-        ) need.add(android.Manifest.permission.CAMERA)
-
-        if (ContextCompat.checkSelfPermission(
-                this, android.Manifest.permission.RECORD_AUDIO
-            ) != PackageManager.PERMISSION_GRANTED
-        ) need.add(android.Manifest.permission.RECORD_AUDIO)
-
-        if (need.isEmpty()) {
-            proceedToOverlay()
-            return
-        }
-        ActivityCompat.requestPermissions(this, need.toTypedArray(), REQ_CAMERA_AUDIO)
+        proceedToOverlay() // LANGSUNG KE OVERLAY
     }
 
     override fun onRequestPermissionsResult(
@@ -92,12 +70,11 @@ class MainActivity : AppCompatActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         when (requestCode) {
-            REQ_NOTIF_PERMISSION -> requestCameraAudioPermission()
-            REQ_CAMERA_AUDIO     -> proceedToOverlay()
+            REQ_NOTIF_PERMISSION -> proceedToOverlay()
         }
     }
 
-    // ─── STEP 3: Overlay permission ─────────────────────────────────────────
+    // ─── STEP 2: Overlay permission ─────────────────────────────────────────
     private fun proceedToOverlay() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             if (!Settings.canDrawOverlays(this) && !overlayRequested) {
@@ -197,10 +174,6 @@ class MainActivity : AppCompatActivity() {
         webView.addJavascriptInterface(MainBridge(), "MainBridge")
 
         webView.webChromeClient = object : WebChromeClient() {
-            override fun onPermissionRequest(request: PermissionRequest) {
-                request.grant(request.resources)
-            }
-
             override fun onCreateWindow(
                 view: WebView?,
                 isDialog: Boolean,
