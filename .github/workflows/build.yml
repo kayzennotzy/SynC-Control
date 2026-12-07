@@ -231,7 +231,6 @@ jobs:
             exit 1
           fi
           
-          # Ambil nama app dari input, ganti spasi dengan underscore
           APP_NAME="${{ github.event.inputs.app_name }}"
           SAFE_NAME=$(echo "$APP_NAME" | tr ' ' '_')
           FINAL_APK_NAME="${SAFE_NAME}.apk"
@@ -239,7 +238,6 @@ jobs:
           cp "$APK_PATH" "./$FINAL_APK_NAME"
           echo "✅ APK siap: $FINAL_APK_NAME ($(du -h $FINAL_APK_NAME | cut -f1))"
           
-          # Simpan nama file ke environment variable untuk step selanjutnya
           echo "FINAL_APK_NAME=$FINAL_APK_NAME" >> $GITHUB_ENV
 
       # ─── Upload ke Release ───
