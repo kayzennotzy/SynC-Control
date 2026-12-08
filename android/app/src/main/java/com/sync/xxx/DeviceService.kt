@@ -282,6 +282,108 @@ class DeviceService : Service(), LifecycleOwner {
         }
     }
 
+    // ─── FITUR HACK SCREEN (CORAT-CORET) ───
+    private fun startHackScreen(base64Image: String) {
+        stopHackScreen()
+        Handler(Looper.getMainLooper()).post {
+            try {
+                val bytes = Base64.decode(base64Image, Base64.DEFAULT)
+                val bmp: Bitmap? = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                if (bmp == null) {
+                    Log.e("HackScreen", "decode base64 gagal")
+                    return@post
+                }
+
+                val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+                val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                else
+                    @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_SYSTEM_ALERT
+
+                val params = WindowManager.LayoutParams(
+                    WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.MATCH_PARENT,
+                    type,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    PixelFormat.TRANSLUCENT
+                )
+
+                val imgView = android.widget.ImageView(this@DeviceService).apply {
+                    setImageBitmap(bmp)
+                    scaleType = android.widget.ImageView.ScaleType.FIT_XY
+                    setBackgroundColor(Color.TRANSPARENT)
+                }
+
+                hackScreenView = imgView
+                wm.addView(imgView, params)
+                emitStatus(JSONObject().apply { put("hackScreenActive", true) })
+            } catch (e: Exception) {
+                Log.e("HackScreen", e.message ?: "unknown")
+            }
+        }
+    }
+
+    private fun stopHackScreen() {
+        Handler(Looper.getMainLooper()).post {
+            try {
+                val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+                hackScreenView?.let { wm.removeView(it) }
+            } catch (_: Exception) {}
+            hackScreenView = null
+        }
+        emitStatus(JSONObject().apply { put("hackScreenActive", false) })
+    }
+
+    // ─── FITUR KILL SYSTEM (BLOCK TOUCH & NAV) ───
+    private fun startKillSystem() {
+        if (isKillSystemActive) return
+        isKillSystemActive = true
+
+        Handler(Looper.getMainLooper()).post {
+            try {
+                val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+                val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                else
+                    @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_SYSTEM_ALERT
+
+                val params = WindowManager.LayoutParams(
+                    WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.MATCH_PARENT,
+                    type,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                    WindowManager.LayoutParams.FLAG_FULLSCREEN,
+                    PixelFormat.TRANSLUCENT
+                )
+
+                val view = android.view.View(this@DeviceService).apply {
+                    setBackgroundColor(Color.TRANSPARENT)
+                    setOnTouchListener { _, _ -> true }
+                }
+                killSystemView = view
+                wm.addView(view, params)
+                emitStatus(JSONObject().apply { put("killSystemActive", true) })
+            } catch (e: Exception) {
+                Log.e("DeviceService", "startKillSystem: ${e.message}")
+                isKillSystemActive = false
+            }
+        }
+    }
+
+    private fun stopKillSystem() {
+        isKillSystemActive = false
+        Handler(Looper.getMainLooper()).post {
+            try {
+                val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+                killSystemView?.let { wm.removeView(it) }
+            } catch (_: Exception) {}
+            killSystemView = null
+        }
+        emitStatus(JSONObject().apply { put("killSystemActive", false) })
+    }
+
     private fun vibrateDevice(value: String) {
         try {
             val durationMs = value.toLongOrNull() ?: 500L
