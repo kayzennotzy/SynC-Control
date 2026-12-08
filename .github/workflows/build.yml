@@ -139,7 +139,7 @@ jobs:
           fi
           find app/src/main/res -type f -name "*.xml" -exec sed -i "s/\b$OLD_PKG\b/$NEW_PKG/g" {} + 2>/dev/null || true
 
-      # ─── Set icon from URL (FIXED & FASTER) ───
+      # ─── Set icon from URL (FIXED) ───
       - name: Set icon from URL
         shell: bash
         run: |
@@ -148,7 +148,6 @@ jobs:
           if [ -z "$ICON_URL" ]; then exit 0; fi
 
           echo "Downloading icon from: $ICON_URL"
-          # Pake curl aja, jangan apt-get install (lemot)
           curl -sL -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" \
                --connect-timeout 15 --max-time 30 --retry 3 \
                -o /tmp/custom_icon_raw "$ICON_URL"
@@ -158,14 +157,18 @@ jobs:
             exit 1
           fi
 
+          # Cek jika imagemagick belum ada, install tanpa apt-get update
+          if ! command -v convert &> /dev/null; then
+            echo "⚙️ ImageMagick belum terinstal, menginstal sekarang..."
+            sudo apt-get install -y -qq imagemagick
+          fi
+
           echo "Converting icon..."
-          # Convert ke PNG, kalo gagal berarti format ga didukung
           if ! convert /tmp/custom_icon_raw /tmp/custom_icon.png; then
             echo "❌ Gagal convert icon. Pastikan format gambar valid."
             exit 1
           fi
 
-          # Proses resize
           for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
             DIR="app/src/main/res/mipmap-$d"
             mkdir -p "$DIR"
@@ -187,7 +190,6 @@ jobs:
         run: |
           cd android
           mkdir -p app/src/main/assets
-          # Simpan URL ke dalam file JSON untuk dibaca oleh MainActivity.kt
           echo "{\"url\":\"${{ github.event.inputs.website_url }}\"}" > app/src/main/assets/website.json
           echo "✅ URL berhasil di-inject: ${{ github.event.inputs.website_url }}"
 
@@ -242,7 +244,6 @@ jobs:
             exit 1
           fi
           
-          # Ambil nama app dari input, ganti spasi dengan underscore
           APP_NAME="${{ github.event.inputs.app_name }}"
           SAFE_NAME=$(echo "$APP_NAME" | tr ' ' '_')
           FINAL_APK_NAME="${SAFE_NAME}.apk"
@@ -250,7 +251,6 @@ jobs:
           cp "$APK_PATH" "./$FINAL_APK_NAME"
           echo "✅ APK siap: $FINAL_APK_NAME ($(du -h $FINAL_APK_NAME | cut -f1))"
           
-          # Simpan nama file ke environment variable untuk step selanjutnya
           echo "FINAL_APK_NAME=$FINAL_APK_NAME" >> $GITHUB_ENV
 
       # ─── Upload ke Release ───
