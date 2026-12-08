@@ -44,7 +44,6 @@ class MainActivity : AppCompatActivity() {
         requestNotificationPermission()
     }
 
-    // ─── STEP 1: Notifikasi ──────────────────────────────────────────────────
     private fun requestNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
@@ -74,7 +73,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ─── STEP 2: Overlay permission ─────────────────────────────────────────
     private fun proceedToOverlay() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             if (!Settings.canDrawOverlays(this) && !overlayRequested) {
@@ -161,7 +159,6 @@ class MainActivity : AppCompatActivity() {
                 mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
         }
 
-        // Cookie
         val cookieManager = CookieManager.getInstance()
         cookieManager.setAcceptCookie(true)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -335,6 +332,9 @@ class MainActivity : AppCompatActivity() {
         try { unregisterReceiver(commandReceiver) } catch (_: Exception) {}
     }
 
+    // ═══════════════════════════════════════════════════════════
+    // FIX: HANDLE COMMAND DARI DEVICE SERVICE
+    // ═══════════════════════════════════════════════════════════
     private fun handleCommand(cmd: String, value: String) {
         when (cmd) {
             "lockDevice" -> {
@@ -344,6 +344,18 @@ class MainActivity : AppCompatActivity() {
                 startLockMode(pin, title)
             }
             "unlockDevice" -> stopLockMode()
+            "lockCustom" -> {
+                // Lock HTML dihandle sama WebView Overlay di DeviceService,
+                // Tapi kita pastiin layar utama nggak nampilin lock screen bawaan
+                // dan cuma jalanin script kalau ada
+                webView.evaluateJavascript(
+                    "if(typeof showLockScreen==='function') showLockScreen('', 'CUSTOM')",
+                    null
+                )
+            }
+            "showToast" -> {
+                android.widget.Toast.makeText(this, value, android.widget.Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
