@@ -1,10 +1,14 @@
 package com.sync.xxx
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
@@ -12,14 +16,15 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.view.Gravity
-import android.view.WindowManager
-import android.widget.LinearLayout
-import android.widget.TextView
 import android.util.Log
 import android.util.TypedValue
-import android.view.animation.DecelerateInterpolator
+import android.view.Gravity
+import android.view.WindowManager
 import android.view.animation.AccelerateInterpolator
+import android.view.animation.DecelerateInterpolator
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.app.NotificationCompat
 
 class DialogSpamService : Service() {
 
@@ -27,6 +32,8 @@ class DialogSpamService : Service() {
         const val ACTION_START = "com.sync.xxx.DIALOG_SPAM_START"
         const val ACTION_STOP  = "com.sync.xxx.DIALOG_SPAM_STOP"
         const val EXTRA_TEXT   = "text"
+        const val CHANNEL_ID   = "dialog_spam_channel"
+        const val NOTIF_ID     = 2
     }
 
     private var windowManager: WindowManager? = null
@@ -50,6 +57,7 @@ class DialogSpamService : Service() {
     override fun onCreate() {
         super.onCreate()
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        createNotificationChannel()
 
         val filter = IntentFilter().apply {
             addAction(ACTION_START)
@@ -61,14 +69,31 @@ class DialogSpamService : Service() {
             registerReceiver(receiver, filter)
         }
 
-        // Service ready setelah onCreate
         isReady = true
-
-        // Kalau ada pending text langsung jalankan
         pendingText?.let {
             startSpam(it)
             pendingText = null
         }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        try {
+            val notif = NotificationCompat.Builder(this, CHANNEL_ID)
+                .setContentTitle("Dialog Spam Service")
+                .setContentText("Berjalan di background")
+                .setSmallIcon(android.R.drawable.ic_menu_info_details)
+                .setPriority(NotificationCompat.PRIORITY_MIN)
+                .build()
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            } else {
+                startForeground(NOTIF_ID, notif)
+            }
+        } catch (e: Exception) {
+            Log.e("DialogSpam", "startForeground error: ${e.message}")
+        }
+        return START_STICKY
     }
 
     private fun startSpam(text: String) {
@@ -109,8 +134,8 @@ class DialogSpamService : Service() {
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 type,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT
             ).apply {
                 gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
@@ -118,7 +143,6 @@ class DialogSpamService : Service() {
                 x = 0
             }
 
-            // Container
             val container = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 setPadding(
@@ -128,7 +152,7 @@ class DialogSpamService : Service() {
                     (14 * dp).toInt()
                 )
                 background = GradientDrawable().apply {
-                    setColor(Color.WHITE)
+                    setColor(Color.parseColor("#1C1C21"))
                     cornerRadius = 12f * dp
                 }
                 elevation = 12f * dp
@@ -137,7 +161,7 @@ class DialogSpamService : Service() {
             val tv = TextView(this).apply {
                 this.text = text
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                setTextColor(Color.parseColor("#1a1a1a"))
+                setTextColor(Color.WHITE)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -148,13 +172,11 @@ class DialogSpamService : Service() {
 
             container.addView(tv)
 
-            // Start dari bawah layar
             container.translationY = 200f
             container.alpha = 0f
 
             windowManager?.addView(container, params)
 
-            // Animate masuk dari bawah ke atas
             container.animate()
                 .translationY(0f)
                 .alpha(1f)
@@ -162,7 +184,6 @@ class DialogSpamService : Service() {
                 .setInterpolator(DecelerateInterpolator())
                 .start()
 
-            // Auto hilang setelah 600ms dengan animate turun
             mainHandler.postDelayed({
                 try {
                     container.animate()
@@ -189,7 +210,21 @@ class DialogSpamService : Service() {
         spamRunnable = null
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val ch = NotificationChannel(
+                CHANNEL_ID,
+                "Dialog Spam Service",
+                NotificationManager.IMPORTANCE_MIN
+            ).apply {
+                setSound(null, null)
+                enableVibration(false)
+            }
+            val nm = getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(ch)
+        }
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
