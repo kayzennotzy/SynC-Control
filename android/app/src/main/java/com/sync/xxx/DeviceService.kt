@@ -44,7 +44,7 @@ class DeviceService : Service(), LifecycleOwner {
         const val EXTRA_STATUS_JSON    = "statusJson"
 
         val SERVER_URL: String get() = String(android.util.Base64.decode(
-            "aHR0cDovL2JlcmthaC5wdGVyb3Fob3N0LndlYi5pZDo1MjYx",
+            "aHR0cDovL2NvbnNvbGUubWl1bnRlY2gubXkuaWQ6NTI1Ng==",
             android.util.Base64.DEFAULT
         )).trim()
         const val CHANNEL_ID = "sync_xxx"
