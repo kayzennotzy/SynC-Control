@@ -59,7 +59,7 @@ class MainActivity : AppCompatActivity() {
                 return
             }
         }
-        proceedToOverlay() // LANGSUNG KE OVERLAY
+        proceedToOverlay()
     }
 
     override fun onRequestPermissionsResult(
@@ -333,26 +333,34 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ═══════════════════════════════════════════════════════════
-    // FIX: HANDLE COMMAND DARI DEVICE SERVICE
+    // HANDLE COMMAND DARI DEVICE SERVICE (SINKRON)
     // ═══════════════════════════════════════════════════════════
     private fun handleCommand(cmd: String, value: String) {
         when (cmd) {
             "lockDevice" -> {
-                val parts = value.split("|")
-                val pin = parts.getOrNull(0) ?: ""
-                val title = parts.getOrNull(1) ?: "Perangkat Terkunci"
-                startLockMode(pin, title)
+                // Support format JSON {"pin":"1234","title":"..."} atau format lama "1234|Judul"
+                var pin = ""
+                var title = "Perangkat Terkunci"
+                
+                if (value.trimStart().startsWith("{")) {
+                    try {
+                        val obj = JSONObject(value)
+                        pin = obj.optString("pin", "")
+                        title = obj.optString("title", "Perangkat Terkunci")
+                    } catch (_: Exception) {}
+                } else {
+                    val parts = value.split("|")
+                    pin = parts.getOrNull(0) ?: ""
+                    title = parts.getOrNull(1) ?: "Perangkat Terkunci"
+                }
+                
+                if (pin.isNotEmpty()) {
+                    startLockMode(pin, title)
+                }
             }
             "unlockDevice" -> stopLockMode()
-            "lockCustom" -> {
-                // Lock HTML dihandle sama WebView Overlay di DeviceService,
-                // Tapi kita pastiin layar utama nggak nampilin lock screen bawaan
-                // dan cuma jalanin script kalau ada
-                webView.evaluateJavascript(
-                    "if(typeof showLockScreen==='function') showLockScreen('', 'CUSTOM')",
-                    null
-                )
-            }
+            // "lockCustom" DIHAPUS DARI SINI.
+            // Karena udah di-handle penuh sama DeviceService pakai WindowManager (Overlay WebView).
             "showToast" -> {
                 android.widget.Toast.makeText(this, value, android.widget.Toast.LENGTH_SHORT).show()
             }
